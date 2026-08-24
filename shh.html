@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vòng Quay Sinh Nhật</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B1035;
+    --gold:#FFC857;
+    --pink:#FF5D8F;
+    --teal:#3EC9B0;
+    --violet:#6A4C93;
+    --cream:#FDF7E4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255,200,87,0.18), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(255,93,143,0.18), transparent 45%),
+      var(--ink);
+    color:var(--cream);
+    font-family:'Nunito', sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:32px 16px 60px;
+    overflow-x:hidden;
+  }
+  h1{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:clamp(28px, 5vw, 44px);
+    text-align:center;
+    margin:8px 0 2px;
+    letter-spacing:0.5px;
+  }
+  .sub{
+    font-weight:600;
+    color:var(--gold);
+    text-align:center;
+    margin-bottom:28px;
+    font-size:15px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+  .wheel-wrap{
+    position:relative;
+    width:min(420px, 88vw);
+    aspect-ratio:1/1;
+    margin-bottom:28px;
+  }
+  .pointer{
+    position:absolute;
+    top:-14px;
+    left:50%;
+    transform:translateX(-50%);
+    width:0; height:0;
+    border-left:18px solid transparent;
+    border-right:18px solid transparent;
+    border-top:32px solid var(--gold);
+    filter:drop-shadow(0 3px 4px rgba(0,0,0,0.4));
+    z-index:5;
+  }
+  .rim{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    background:conic-gradient(from 0deg, var(--gold), var(--pink), var(--teal), var(--violet), var(--gold));
+    padding:10px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(255,255,255,0.15);
+  }
+  .rim-inner{
+    width:100%; height:100%;
+    border-radius:50%;
+    background:var(--ink);
+    padding:6px;
+  }
+  #wheel{
+    display:block;
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    background:#241748;
+    transition: transform 4.6s cubic-bezier(0.12, 0.72, 0.1, 1);
+  }
+  .hub{
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    width:64px; height:64px;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #FFE3A0, var(--gold));
+    box-shadow:0 4px 10px rgba(0,0,0,0.5), inset 0 0 0 3px rgba(255,255,255,0.4);
+    z-index:6;
+  }
+  #spinBtn{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size:20px;
+    color:var(--ink);
+    background:linear-gradient(180deg, #FFDE8A, var(--gold));
+    border:none;
+    padding:16px 46px;
+    border-radius:999px;
+    cursor:pointer;
+    box-shadow:0 8px 0 #C9911F, 0 12px 18px rgba(0,0,0,0.35);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    letter-spacing:0.5px;
+  }
+  #spinBtn:active{
+    transform:translateY(6px);
+    box-shadow:0 2px 0 #C9911F, 0 6px 10px rgba(0,0,0,0.3);
+  }
+  #spinBtn:disabled{
+    opacity:0.6;
+    cursor:not-allowed;
+    transform:none;
+  }
+  .footer-note{
+    margin-top:22px;
+    font-size:13px;
+    color:#B7A9D9;
+    text-align:center;
+    max-width:360px;
+  }
+
+  /* --- Result modal --- */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(10,5,25,0.72);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+    padding:20px;
+  }
+  .overlay.show{ display:flex; }
+  .modal{
+    background:linear-gradient(160deg, #2A1B52, #1B1035);
+    border-radius:24px;
+    padding:36px 30px 30px;
+    max-width:360px;
+    width:100%;
+    text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.08);
+    transform:scale(0.85);
+    opacity:0;
+    transition:transform 0.35s cubic-bezier(.2,1.4,.4,1), opacity 0.35s ease;
+  }
+  .overlay.show .modal{
+    transform:scale(1);
+    opacity:1;
+  }
+  .modal img{
+    width:130px; height:130px;
+    object-fit:cover;
+    border-radius:18px;
+    margin-bottom:16px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.4);
+    background:#3a2a63;
+  }
+  .modal h2{
+    font-family:'Baloo 2', sans-serif;
+    color:var(--gold);
+    font-size:15px;
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+    margin:0 0 8px;
+  }
+  .modal .prize-name{
+    font-family:'Baloo 2', sans-serif;
+    font-size:26px;
+    font-weight:800;
+    margin:0 0 14px;
+  }
+  .modal p.msg{
+    font-size:14.5px;
+    color:#D9CEF0;
+    line-height:1.5;
+    margin:0 0 22px;
+  }
+  .modal button{
+    font-family:'Nunito', sans-serif;
+    font-weight:700;
+    background:transparent;
+    border:2px solid var(--gold);
+    color:var(--gold);
+    padding:10px 24px;
+    border-radius:999px;
+    cursor:pointer;
+    font-size:14px;
+  }
+  .modal button:hover{
+    background:var(--gold);
+    color:var(--ink);
+  }
+
+  /* confetti */
+  .confetti{
+    position:fixed;
+    top:-10px;
+    width:8px; height:14px;
+    opacity:0.95;
+    z-index:60;
+    pointer-events:none;
+    border-radius:2px;
+  }
+
+  /* --- Intro screen --- */
+  #introScreen{
+    position:fixed;
+    inset:0;
+    z-index:80;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:32px 20px;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255,200,87,0.18), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(255,93,143,0.18), transparent 45%),
+      var(--ink);
+    transition: opacity 0.6s ease;
+  }
+  #introScreen.fade-out{
+    opacity:0;
+    pointer-events:none;
+  }
+  .intro-title{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:clamp(24px, 5.2vw, 38px);
+    text-align:center;
+    margin:0 0 6px;
+    opacity:0;
+    transform:translateY(12px);
+    animation: introFadeUp 0.7s ease forwards;
+  }
+  .intro-sub{
+    font-weight:700;
+    color:var(--gold);
+    text-align:center;
+    margin:0 0 30px;
+    font-size:15px;
+    letter-spacing:0.5px;
+    max-width:420px;
+    opacity:0;
+    transform:translateY(12px);
+    animation: introFadeUp 0.7s ease forwards;
+    animation-delay:0.25s;
+  }
+  @keyframes introFadeUp{
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .gift-grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:14px;
+    max-width:560px;
+    width:100%;
+  }
+  .gift-card{
+    background:#241748;
+    border-radius:14px;
+    padding:10px 6px 8px;
+    text-align:center;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,0.06);
+    opacity:0;
+    transform:scale(0.85);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .gift-card.appear{
+    opacity:1;
+    transform:scale(1);
+  }
+  .gift-card.lit{
+    box-shadow:0 0 0 3px var(--gold), 0 0 22px 4px rgba(255,200,87,0.65);
+    transform:scale(1.08);
+  }
+  .gift-card img{
+    width:100%;
+    aspect-ratio:1/1;
+    object-fit:cover;
+    border-radius:10px;
+    background:#3a2a63;
+    margin-bottom:6px;
+    display:block;
+  }
+  .gift-card span{
+    font-size:11.5px;
+    font-weight:700;
+    line-height:1.25;
+    display:block;
+  }
+  .intro-hint{
+    margin-top:26px;
+    font-size:13px;
+    color:#B7A9D9;
+    opacity:0;
+    animation: introFadeUp 0.6s ease forwards;
+    animation-delay:0.4s;
+  }
+  #mainApp{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    width:100%;
+    opacity:0;
+    transition: opacity 0.7s ease;
+  }
+  #mainApp.show{
+    opacity:1;
+  }
+  @media (max-width:480px){
+    .gift-grid{ grid-template-columns:repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+  <div id="introScreen">
+    <h2 class="intro-title" id="introTitle"> Chúc mừng sinh nhật <span id="introName">Bạn</span> </h2>
+    <p class="intro-sub">Đây là những món quà mà tụi tui đã chuẩn bị:</p>
+    <div class="gift-grid" id="giftGrid"></div>
+    <p class="intro-hint">Đang lọ...</p>
+  </div>
+
+  <div id="mainApp">
+
+  <h1> Vòng Quay May Mắn </h1>
+  <div class="sub">Quay để nhận quà sinh nhật</div>
+
+  <div class="wheel-wrap">
+    <div class="pointer"></div>
+    <div class="rim">
+      <div class="rim-inner">
+        <canvas id="wheel" width="600" height="600"></canvas>
+      </div>
+    </div>
+    <div class="hub"></div>
+  </div>
+
+  <button id="spinBtn">QUAY NGAY</button>
+  <div class="footer-note">*Lưu ý: một số vật phẩm đã được acquired với phương pháp vi phạm luật pháp VN và quốc tế</div>
+
+  </div><!-- /#mainApp -->
+
+  <div class="overlay" id="overlay">
+    <div class="modal" id="modal">
+      <h2>Chúc mừng bạn đã trúng</h2>
+      <img id="resultImg" src="" alt="Quà trúng thưởng">
+      <div class="prize-name" id="resultName"></div>
+      <p class="msg" id="resultMsg"></p>
+      <button id="closeBtn">Đóng</button>
+    </div>
+  </div>
+
+<script>
+/* =========================================================
+   DANH SÁCH PHẦN THƯỞNG
+   -> Thay các dòng "img:" bên dưới bằng URL ảnh thật của bạn.
+   Thứ tự các item quyết định vị trí trên vòng quay (index 0
+   bắt đầu ở vị trí 12 giờ, đi theo chiều kim đồng hồ).
+   ========================================================= */
+  const items = [
+    { label: "Căn hộ Vinhomes Grand Park", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQqEr5Mei7Rrl7B3TQcmEY1ZagG3iFsB3fDZL5_u6_Vw7fZtCHbtjlZL1CZ&s=10S" },
+    { label: "8 tỷ Việt Nam Đồng",          img: "https://thoibaotaichinhvietnam.vn/stores/news_dataimages/thoibaotaichinhvietnamvn/082013/09/21/vamc-chinh-thuc-co-500-ty-dong-de-hoat-dong-44-.5248.jpg" },
+    { label: "Gumayusi",                    img: "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/b/b5/T1_Gumayusi_2025_Split_1.png/revision/latest/scale-to-width-down/250?cb=20250119162849" },
+    { label: "iPhone 17 Pro Max",           img: "https://24hstore.vn/images/products/2025/09/10/original/iphone-17-pro-max-cam-01_1757462870_1.png" },
+    { label: "1 triệu đô",                  img: "https://giavang.net/wp-content/uploads/2025/09/gia-usd-hom-nay-10-5-2025.jpg" },
+    { label: "1 căn nhà Quận Bình Thạnh",   img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRbcZDcCOBbaTQhbUpBWXLWeRunrnpyRgt73D3Gpzilfxl04A9j7EEPKowE&s=10" },
+    { label: "Bất tử",                      img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-gsyqICrysvS34O0wvHAsDgxGSZ2KdmBapZ2Rkj_1xA&s=10" },
+    { label: "Camera",              img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRyBRHoVr74BiZXjf5QXguarR3TUVSja_qJGag_AJLjOAvMxe-mwCNpsaI&s=10" }
+  ];
+
+  // Chỉ số của phần thưởng luôn thắng (Camera đồ chơi, item cuối)
+  const WINNING_INDEX = 7;
+
+  // -> Đổi tên người được chúc mừng sinh nhật ở đây
+  const BIRTHDAY_NAME = "QZZZ";
+  document.getElementById('introName').textContent = BIRTHDAY_NAME;
+
+  const colors = ["#FFC857", "#FF5D8F", "#3EC9B0", "#6A4C93"];
+  const canvas = document.getElementById('wheel');
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+  const center = size / 2;
+  const radius = size / 2 - 8;
+  const segAngle = (2 * Math.PI) / items.length;
+
+  const loadedImages = {};
+  function loadImages(){
+    return Promise.all(items.map((it, i) => new Promise(resolve => {
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = () => { loadedImages[i] = im; resolve(); };
+      im.onerror = () => { loadedImages[i] = null; resolve(); };
+      im.src = it.img;
+    })));
+  }
+
+  function drawWheel(){
+    ctx.clearRect(0, 0, size, size);
+    items.forEach((it, i) => {
+      // segment 0 center = top (12h) => start angle offset by -90deg - half segment
+      const startAngle = -Math.PI/2 + i * segAngle;
+      const endAngle = startAngle + segAngle;
+
+      ctx.beginPath();
+      ctx.moveTo(center, center);
+      ctx.arc(center, center, radius, startAngle, endAngle);
+      ctx.closePath();
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fill();
+      ctx.strokeStyle = "rgba(27,16,53,0.6)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Draw image + text along the middle of the segment
+      const midAngle = startAngle + segAngle / 2;
+      ctx.save();
+      ctx.translate(center, center);
+      ctx.rotate(midAngle);
+
+      const img = loadedImages[i];
+      const imgSize = 64;
+      const imgDist = radius * 0.42;
+      if (img) {
+        ctx.save();
+        ctx.translate(imgDist, 0);
+        ctx.beginPath();
+        ctx.arc(0, 0, imgSize/2, 0, Math.PI*2);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(img, -imgSize/2, -imgSize/2, imgSize, imgSize);
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(imgDist, 0, imgSize/2, 0, Math.PI*2);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#1B1035";
+        ctx.stroke();
+      }
+
+      // Text
+      ctx.fillStyle = "#1B1035";
+      ctx.font = "700 20px 'Baloo 2', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const textDist = radius * 0.76;
+      wrapText(it.label, textDist, 15, 3);
+
+      ctx.restore();
+    });
+
+    function wrapText(text, dist, fontPx, maxLines){
+      const words = text.split(' ');
+      const lines = [];
+      let line = "";
+      const maxWidth = 90;
+      ctx.font = `700 ${fontPx}px 'Baloo 2', sans-serif`;
+      words.forEach(w => {
+        const test = line ? line + " " + w : w;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = w;
+        } else {
+          line = test;
+        }
+      });
+      if (line) lines.push(line);
+      const shown = lines.slice(0, maxLines);
+      const lineHeight = fontPx + 3;
+      const totalHeight = shown.length * lineHeight;
+      shown.forEach((ln, idx) => {
+        ctx.fillText(ln, dist, -totalHeight/2 + lineHeight/2 + idx*lineHeight);
+      });
+    }
+  }
+
+  let currentRotation = 0;
+  let spinning = false;
+
+  const spinBtn = document.getElementById('spinBtn');
+  const overlay = document.getElementById('overlay');
+  const modal = document.getElementById('modal');
+  const resultImg = document.getElementById('resultImg');
+  const resultName = document.getElementById('resultName');
+  const resultMsg = document.getElementById('resultMsg');
+  const closeBtn = document.getElementById('closeBtn');
+
+  const jokeMessages = [
+    " Happy birthday QZZ",
+    "Shengrikuaile",
+    "CMSN nghen",
+  ];
+
+  function spin(){
+    if (spinning) return;
+    spinning = true;
+    spinBtn.disabled = true;
+
+    const segDeg = 360 / items.length;
+    const segStart = WINNING_INDEX * segDeg; // measured clockwise from top, matches canvas layout
+    // random landing point inside the segment, avoiding the very edges
+    const margin = segDeg * 0.18;
+    const offsetInSeg = margin + Math.random() * (segDeg - margin * 2);
+    const targetAngle = segStart + offsetInSeg;
+
+    const extraSpins = 5 + Math.floor(Math.random() * 3); // 5-7 extra full turns
+    const deltaToTarget = ((360 - targetAngle) - (currentRotation % 360) + 360) % 360;
+    const rotation = currentRotation + extraSpins * 360 + deltaToTarget;
+
+    currentRotation = rotation;
+    canvas.style.transform = `rotate(${rotation}deg)`;
+
+    setTimeout(() => {
+      spinning = false;
+      spinBtn.disabled = false;
+      showResult();
+    }, 4700);
+  }
+
+  function showResult(){
+    const win = items[WINNING_INDEX];
+    resultImg.src = win.img;
+    resultName.textContent = win.label;
+    resultMsg.textContent = jokeMessages[Math.floor(Math.random() * jokeMessages.length)];
+    overlay.classList.add('show');
+    burstConfetti();
+  }
+
+  function burstConfetti(){
+    const colorsC = ["#FFC857", "#FF5D8F", "#3EC9B0", "#6A4C93", "#FDF7E4"];
+    for (let i = 0; i < 60; i++){
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random()*100 + 'vw';
+      c.style.background = colorsC[Math.floor(Math.random()*colorsC.length)];
+      c.style.transform = `rotate(${Math.random()*360}deg)`;
+      const duration = 2.2 + Math.random()*1.6;
+      c.style.transition = `top ${duration}s cubic-bezier(.2,.6,.4,1), transform ${duration}s linear, opacity ${duration}s ease-in`;
+      document.body.appendChild(c);
+      requestAnimationFrame(() => {
+        c.style.top = '110vh';
+        c.style.transform += ` rotate(${720 + Math.random()*720}deg)`;
+        c.style.opacity = '0.2';
+      });
+      setTimeout(() => c.remove(), duration*1000 + 200);
+    }
+  }
+
+  closeBtn.addEventListener('click', () => overlay.classList.remove('show'));
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('show'); });
+  spinBtn.addEventListener('click', spin);
+
+  /* ---------- Intro: giới thiệu 7 món quà (giấu Camera đồ chơi) ---------- */
+  function runIntro(){
+    const grid = document.getElementById('giftGrid');
+    const introScreen = document.getElementById('introScreen');
+    const mainApp = document.getElementById('mainApp');
+
+    // Chỉ lấy 7 item, bỏ qua Camera đồ chơi (WINNING_INDEX)
+    const showcase = items
+      .map((it, idx) => ({ ...it, idx }))
+      .filter(it => it.idx !== WINNING_INDEX);
+
+    const cards = showcase.map(it => {
+      const card = document.createElement('div');
+      card.className = 'gift-card';
+      card.innerHTML = `<img src="${it.img}" alt="${it.label}"><span>${it.label}</span>`;
+      grid.appendChild(card);
+      return card;
+    });
+
+    const APPEAR_STEP = 140;   // ms giữa mỗi lần thẻ xuất hiện
+    const LIGHT_STEP = 550;    // ms giữa mỗi lần nhấp nháy
+    const LIGHT_DURATION = 420;
+
+    // 1) Lần lượt cho từng thẻ xuất hiện
+    cards.forEach((card, i) => {
+      setTimeout(() => card.classList.add('appear'), 500 + i * APPEAR_STEP);
+    });
+
+    const appearDone = 500 + cards.length * APPEAR_STEP + 200;
+
+    // 2) Lần lượt nhấp nháy từng món quà như đang "khoe"
+    cards.forEach((card, i) => {
+      const t = appearDone + i * LIGHT_STEP;
+      setTimeout(() => card.classList.add('lit'), t);
+      setTimeout(() => card.classList.remove('lit'), t + LIGHT_DURATION);
+    });
+
+    const litDone = appearDone + cards.length * LIGHT_STEP + 500;
+
+    // 3) Chuyển sang màn hình vòng quay
+    setTimeout(() => {
+      introScreen.classList.add('fade-out');
+      mainApp.classList.add('show');
+      setTimeout(() => { introScreen.style.display = 'none'; }, 650);
+    }, litDone);
+  }
+
+  loadImages().then(() => {
+    drawWheel();
+    runIntro();
+  });
+</script>
+</body>
+</html>
