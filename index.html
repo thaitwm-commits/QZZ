@@ -577,13 +577,13 @@
       return card;
     });
 
-    const APPEAR_STEP = 140;   // ms giữa mỗi lần thẻ xuất hiện
-    const LIGHT_STEP = 550;    // ms giữa mỗi lần nhấp nháy
+    const APPEAR_STEP = 1000;   // ms giữa mỗi lần thẻ xuất hiện
+    const LIGHT_STEP = 1000;    // ms giữa mỗi lần nhấp nháy
     const LIGHT_DURATION = 420;
 
     // 1) Lần lượt cho từng thẻ xuất hiện
     cards.forEach((card, i) => {
-      setTimeout(() => card.classList.add('appear'), 500 + i * APPEAR_STEP);
+      setTimeout(() => card.classList.add('appear'), 5000 + i * APPEAR_STEP);
     });
 
     const appearDone = 500 + cards.length * APPEAR_STEP + 200;
@@ -595,7 +595,7 @@
       setTimeout(() => card.classList.remove('lit'), t + LIGHT_DURATION);
     });
 
-    const litDone = appearDone + cards.length * LIGHT_STEP + 500;
+    const litDone = appearDone + cards.length * LIGHT_STEP + 5000;
 
     // 3) Chuyển sang màn hình vòng quay
     setTimeout(() => {
